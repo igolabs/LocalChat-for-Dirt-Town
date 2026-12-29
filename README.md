@@ -19,7 +19,7 @@ It is a mod for the [Dirt Town Mod Loader](https://github.com/veilednet/DirtTown
 ## Install
 
 1. Install the mod loader if you don't have it. Its `version.dll` goes in the Dirt Town folder, next to `dirttown.exe`. To find that folder, right-click Dirt Town in Steam and choose **Manage > Browse local files**.
-2. Download `chat_window-1.0.1.zip` from the [latest release](https://github.com/igolabs/LocalChat-for-Dirt-Town/releases/latest).
+2. Download [chat_window-1.0.1.zip](https://github.com/igolabs/LocalChat-for-Dirt-Town/raw/main/download/chat_window-1.0.1.zip).
 3. Close the game, then unzip into the Dirt Town folder. You should end up with this:
 
    ```
