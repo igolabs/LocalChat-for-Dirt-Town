@@ -1,0 +1,29 @@
+# Chat Window: a small text chat for the players in your hosted game.
+# Installed as mods\chat_window\ with chat_window.dll next to this file.
+name = "Chat Window"
+version = "1.0.0"
+description = "A small text chat window for hosted games. F8 opens it. Drag it, resize it, close it. Every player who wants to chat needs this mod."
+loader = "4.0"
+enabled = true
+needs = ["chat_window.dll"]
+events = ["frame"]
+
+[[setting]]
+name = "chat key"
+default = "F8"
+help = "Opens the chat and starts typing. Press it again to close the window."
+
+[[setting]]
+name = "keep typing after sending"
+default = "false"
+help = "true: stay in the chat after Enter. false: Enter sends and gives the keyboard back to the game."
+
+[[setting]]
+name = "note when closed"
+default = "true"
+help = "true: a message that arrives while the window is closed shows as a short note at the top of the screen."
+
+[[setting]]
+name = "window"
+default = ""
+help = "Set by the mod: where you left the window and its size. Empty puts it back at the left of the screen."
