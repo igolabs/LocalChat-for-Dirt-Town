@@ -8,7 +8,7 @@ It is a mod for the [Dirt Town Mod Loader](https://github.com/veilednet/DirtTown
 
 *Pictured in the test program, so the font differs slightly from the game's.*
 
-> **Status:** 1.0.0 passes its automated tests against a simulated game and simulated players. It has not yet been confirmed in a live session between two PCs. If you try it, please [open an issue](https://github.com/igolabs/LocalChat-for-Dirt-Town/issues) and say how it went.
+> **Status:** 1.0.1 passes its automated tests against a simulated game and simulated players. It has not yet been confirmed in a live session between two PCs. If you try it, please [open an issue](https://github.com/igolabs/LocalChat-for-Dirt-Town/issues) and say how it went.
 
 ## What you need
 
@@ -19,7 +19,7 @@ It is a mod for the [Dirt Town Mod Loader](https://github.com/veilednet/DirtTown
 ## Install
 
 1. Install the mod loader if you don't have it. Its `version.dll` goes in the Dirt Town folder, next to `dirttown.exe`. To find that folder, right-click Dirt Town in Steam and choose **Manage > Browse local files**.
-2. Download `chat_window-1.0.0.zip` from the [latest release](https://github.com/igolabs/LocalChat-for-Dirt-Town/releases/latest).
+2. Download `chat_window-1.0.1.zip` from the [latest release](https://github.com/igolabs/LocalChat-for-Dirt-Town/releases/latest).
 3. Close the game, then unzip into the Dirt Town folder. You should end up with this:
 
    ```
@@ -35,7 +35,7 @@ It is a mod for the [Dirt Town Mod Loader](https://github.com/veilednet/DirtTown
 4. Start the game and load a site.
 5. Have your friends do the same.
 
-To check it loaded, open `mods\modloader.log` and look for `chat_window: ready: F8 opens the chat`.
+To check it loaded, open `mods\modloader.log` and look for `chat_window: ready: F4 opens the chat`.
 
 **Update:** close the game and unzip the new version over the old one. Your settings are kept.
 
@@ -47,10 +47,10 @@ The chat works while you are on a site, not on the main menu.
 
 | Action | How |
 | --- | --- |
-| Open the chat and start typing | F8 |
+| Open the chat and start typing | F4 |
 | Send, and go back to the game | Enter |
 | Stop typing, leave the window open | Esc |
-| Close the window | F8 again or the red X, while typing |
+| Close the window | F4 again or the red X, while typing |
 | Move it | While typing, drag the **CHAT** heading |
 | Resize it | While typing, drag the bottom right corner |
 
@@ -66,7 +66,7 @@ The chat works while you are on a site, not on the main menu.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `chat key` | `F8` | Opens the chat. A function key also closes it while you type. |
+| `chat key` | `F4` | Opens the chat. A function key also closes it while you type. |
 | `keep typing after sending` | `false` | `true` keeps you in the chat after Enter. |
 | `note when closed` | `true` | Shows a note for messages that arrive while the window is closed. |
 | `window` | empty | Set by the mod: place and size. Empty it and restart to put the window back. |
@@ -75,11 +75,12 @@ The chat works while you are on a site, not on the main menu.
 
 | Problem | Try |
 | --- | --- |
-| F8 does nothing | Load a site first. Then look for `chat_window` in `mods\modloader.log`. If it isn't there, check the folder layout above. |
+| F4 does nothing | Load a site first. Then look for `chat_window` in `mods\modloader.log`. If it isn't there, check the folder layout above. |
 | The log says the mod is off or was skipped | The loader or the mod doesn't support your game build. Update the loader, or open an issue with the log. |
 | "Waiting for players" | Nobody has joined your game yet. |
 | "Nobody else here has this mod yet" | The others need the mod too. After joining, allow about 20 seconds. |
-| Enter also opens another chat box | Crew Kit uses Enter for its own chat. Set `chat = none` in `mod_configs\crew_kit.ini`. |
+| F4 or Enter also opens something from Crew Kit | Crew Kit uses F4 for its wardrobe and Enter for its own chat. Change `wardrobe` and set `chat = none` in `mod_configs\crew_kit.ini`, or change `chat key` for this mod. |
+| F8 still opens the chat | You had 1.0.0, and your settings are kept. Set `chat key = F4` in `mod_configs\chat_window.ini`. |
 | Windows or a virus scanner blocks the DLL | The DLL isn't signed. You can read the source here and [build it yourself](#build). |
 
 When you report a problem, attach `mods\modloader.log` from both PCs. It is rewritten each time the game starts, so copy it first. Remove anything private.

@@ -1,4 +1,4 @@
-Chat Window 1.0.0 for Dirt Town
+Chat Window 1.0.1 for Dirt Town
 A small text chat for the players in a hosted game.
 
 Needs the Dirt Town Mod Loader 4.0 or newer (version.dll in the game folder).
@@ -11,10 +11,10 @@ Install
   Then restart the game.
 
 Use (while on a site)
-  F8        opens the chat, ready to type
+  F4        opens the chat, ready to type
   Enter     sends, and gives the keyboard back to the game
   Esc       stops typing, the window stays open
-  F8 or X   closes the window while you are typing
+  F4 or X   closes the window while you are typing
   Drag the CHAT heading to move it, the bottom right corner to resize it.
   Its place is remembered.
   A message that comes in while the window is closed shows as a short note.

@@ -59,7 +59,7 @@ int main(){ setvbuf(stdout,0,_IONBF,0);
   ImVec2 s=win->Size,co(win->Pos.x+s.x-4,win->Pos.y+s.y-4);io.AddMousePosEvent(co.x,co.y);Frame(3);io.AddMouseButtonEvent(0,true);Frame(2);io.AddMousePosEvent(co.x+80,co.y+60);Frame(3);io.AddMouseButtonEvent(0,false);Frame(3);printf("size %.0f %.0f -> %.0f %.0f\n",s.x,s.y,win->Size.x,win->Size.y);CHECK(win->Size.x>s.x+70);
   // off the screen: it comes back
   io.AddMousePosEvent(win->Pos.x+100,win->Pos.y+20);Frame(2);io.AddMouseButtonEvent(0,true);Frame(2);io.AddMousePosEvent(1270,-300);Frame(3);io.AddMouseButtonEvent(0,false);Frame(3);CHECK(win->Pos.y>=0&&win->Pos.x+win->Size.x<=1281);
-  // the X, a note while closed, F8 brings it back
+  // the X, a note while closed, F4 brings it back
   io.AddMousePosEvent(win->Pos.x+win->Size.x-20,win->Pos.y+19);Frame(3);io.AddMouseButtonEvent(0,true);Frame(2);io.AddMouseButtonEvent(0,false);Frame(3);CHECK(*mouse==0&&!win->Active);
   bot[0].Say("anyone there?");Frame(3);CHECK(!strcmp(toast,"Sam: anyone there?"));*press=1;Frame(4,"reopened.ppm");CHECK(win->Active&&*mouse==1);*press=1;Frame(3);CHECK(!win->Active&&*mouse==0);
   // no frames while typing: the keyboard goes back to the game
