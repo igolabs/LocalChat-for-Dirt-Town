@@ -16,5 +16,7 @@ CC=(python3 -m ziglang c++ -target x86_64-windows-gnu -O1 -std=c++20 -w "-I$I" "
 "${CC[@]}" test/game.cpp build/obj/*.o build/run/steam_api64.lib -luser32 -limm32 -o build/run/game.exe
 cp build/chat_window.dll build/run/; cp "$FONT" build/run/r.ttf; cp "$FONT_BOLD" build/run/b.ttf
 cd build/run
-env -i HOME="$HOME" PATH="$PATH" WINEPREFIX="$PWD/wine" WINEDEBUG=-all "WINEDLLOVERRIDES=version=n,b;mscoree=;mshtml=" \
-  timeout 180 xvfb-run -a wine game.exe
+for mode in "" late broken; do
+  env -i HOME="$HOME" PATH="$PATH" WINEPREFIX="$PWD/wine" WINEDEBUG=-all "WINEDLLOVERRIDES=version=n,b;mscoree=;mshtml=" \
+    timeout 180 xvfb-run -a wine game.exe $mode
+done

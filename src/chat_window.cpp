@@ -1,7 +1,7 @@
 // Chat Window for the Dirt Town Mod Loader: a small text chat for the players in a hosted game.
 //
 // Who is in the session: the game opens one Steam connection for each player it is linked with. The mod watches the
-// game's own calls to three Steam functions (dial a player, accept a player, close a link) by putting its functions in
+// game's own calls to four Steam functions (dial a player, accept a player, get a player's messages, close a link) by putting its functions in
 // the game's import table. It changes nothing about those calls, no game code is written and no address of one game
 // build is used. The messages go over Steam's own messages service, on a channel of their own, beside the game's
 // connection. When nothing of this is found, the mod does nothing.
@@ -26,9 +26,10 @@ static_assert(offsetof(Message, peer) == 16);
 typedef uint32_t(__cdecl* ConnectFn)(void*, const Identity*, int, int, const void*);
 typedef int(__cdecl* AcceptFn)(void*, uint32_t);
 typedef bool(__cdecl* CloseFn)(void*, uint32_t, int, const char*, bool);
+typedef int(__cdecl* PollFn)(void*, uint32_t, void**, int);
 typedef bool(__cdecl* InfoFn)(void*, uint32_t, void*);
 typedef void*(__cdecl* GetFn)();
-static ConnectFn oConnect; static AcceptFn oAccept; static CloseFn oClose; static InfoFn info;
+static ConnectFn oConnect; static AcceptFn oAccept; static CloseFn oClose; static PollFn oPoll; static InfoFn info;
 static GetFn getMessages, getUser, getFriends;
 static uint64_t(__cdecl* getId)(void*);
 static const char*(__cdecl* getName)(void*);
@@ -49,6 +50,11 @@ static void AddLink(uint32_t conn, uint64_t id) {
     if (at < 64) { links[at] = { conn, id }; if (at == nlinks) nlinks++; }
     ReleaseSRWLockExclusive(&lock);
 }
+// a connection the mod has not seen: ask Steam who is at the other end
+static void Learn(void* self, uint32_t conn) {
+    alignas(16) char b[2048] = {};                        // SteamNetConnectionInfo_t: the other side's identity comes first
+    if (info(self, conn, b)) { auto i = (const Identity*)b; if (i->type == kSteamId) AddLink(conn, i->id); }
+}
 static uint32_t __cdecl Connect(void* self, const Identity* to, int port, int n, const void* opt) {
     uint32_t c = oConnect(self, to, port, n, opt);
     if (to && to->type == kSteamId) AddLink(c, to->id);
@@ -56,11 +62,18 @@ static uint32_t __cdecl Connect(void* self, const Identity* to, int port, int n,
 }
 static int __cdecl Accept(void* self, uint32_t conn) {
     int r = oAccept(self, conn);
-    if (r == 1) {                                         // k_EResultOK
-        alignas(16) char b[2048] = {};                    // SteamNetConnectionInfo_t: the other side's identity comes first
-        if (info(self, conn, b)) { auto i = (const Identity*)b; if (i->type == kSteamId) AddLink(conn, i->id); }
-    }
+    if (r == 1) Learn(self, conn);                        // k_EResultOK
     return r;
+}
+// The game asks every open connection for its messages, over and over. So a link made before this mod was in (an
+// invite that starts the game, a slow first start) is found here.
+static int __cdecl Poll(void* self, uint32_t conn, void** out, int max) {
+    bool known = false;
+    AcquireSRWLockShared(&lock);
+    for (int i = 0; i < nlinks; i++) known |= links[i].conn == conn;
+    ReleaseSRWLockShared(&lock);
+    if (!known && conn) Learn(self, conn);
+    return oPoll(self, conn, out, max);
 }
 static bool __cdecl Close(void* self, uint32_t conn, int why, const char* text, bool linger) {
     AcquireSRWLockExclusive(&lock);
@@ -100,7 +113,7 @@ static bool Put(void** slot, void* fn) {
     VirtualProtect(slot, sizeof(void*), was, &was);
     return true;
 }
-static void **sConnect, **sAccept, **sClose;
+static void **sConnect, **sAccept, **sClose, **sPoll;
 template <class T> static bool Find(HMODULE h, T& f, const char* name) {
     f = (T)(void*)GetProcAddress(h, name);
     if (!f) ml->Log(MOD, "Steam function %s is missing", name);
@@ -123,8 +136,10 @@ static bool Start() {
     sConnect = Slot("SteamAPI_ISteamNetworkingSockets_ConnectP2P");
     sAccept = Slot("SteamAPI_ISteamNetworkingSockets_AcceptConnection");
     sClose = Slot("SteamAPI_ISteamNetworkingSockets_CloseConnection");
+    sPoll = Slot("SteamAPI_ISteamNetworkingSockets_ReceiveMessagesOnConnection");      // may be missing: then links count from the start of the mod
     if (!sConnect || !sAccept || !sClose) { ml->Log(MOD, "this game build does not use Steam connections the way the mod knows"); return false; }
     oConnect = (ConnectFn)*sConnect; oAccept = (AcceptFn)*sAccept; oClose = (CloseFn)*sClose;
+    if (sPoll) { oPoll = (PollFn)*sPoll; if (!Put(sPoll, (void*)&Poll)) sPoll = nullptr; }
     return Put(sClose, (void*)&Close) && Put(sAccept, (void*)&Accept) && Put(sConnect, (void*)&Connect);
 }
 }  // namespace steam
@@ -259,7 +274,8 @@ static void Network(ULONGLONG now) {
             void* m = steam::getMessages(); if (!m) return;
             steam::Identity who = steam::Who(to);
             steam::acceptSession(m, &who);                // the other side may have written first: only players the game is linked with
-            steam::sendTo(m, &who, b.data(), (uint32_t)b.size(), reliable ? 8 | 32 : 0, steam::kChannel);   // reliable, reopen a broken session
+            steam::sendTo(m, &who, b.data(), (uint32_t)b.size(), (reliable ? 8 : 0) | 32, steam::kChannel);
+            // 8: reliable. 32: reopen the session when it broke, as it does while the other player's game is still loading
         };
         g_chat.arrived = [](const chat::Line& l) {
             if (g_open) return;
@@ -271,6 +287,11 @@ static void Network(ULONGLONG now) {
         };
     }
     g_chat.Links(steam::Linked(), now);
+    static int told = -1, toldLinks = -1;                 // for modloader.log, when somebody can't chat
+    if (told != g_chat.InChat() || toldLinks != g_chat.Linked()) {
+        told = g_chat.InChat(); toldLinks = g_chat.Linked();
+        ml->Log(MOD, "linked with %d player(s), %d in the chat", toldLinks, told);
+    }
     steam::Message* m[32];
     for (int round = 0; round < 4; round++) {
         int n = steam::receive(net, steam::kChannel, m, 32);
@@ -434,6 +455,7 @@ extern "C" __declspec(dllexport) void MLUnload(void) {    // hot reload: everyth
     if (g_ready) {
         if (*steam::sConnect == (void*)&steam::Connect) steam::Put(steam::sConnect, (void*)steam::oConnect);
         if (*steam::sAccept == (void*)&steam::Accept) steam::Put(steam::sAccept, (void*)steam::oAccept);
+        if (steam::sPoll && *steam::sPoll == (void*)&steam::Poll) steam::Put(steam::sPoll, (void*)steam::oPoll);
         if (*steam::sClose == (void*)&steam::Close) steam::Put(steam::sClose, (void*)steam::oClose);
     }
 }

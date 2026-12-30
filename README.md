@@ -8,8 +8,6 @@ It is a mod for the [Dirt Town Mod Loader](https://github.com/veilednet/DirtTown
 
 *Pictured in the test program, so the font differs slightly from the game's.*
 
-> **Status:** 1.0.1 passes its automated tests against a simulated game and simulated players. It has not yet been confirmed in a live session between two PCs. If you try it, please [open an issue](https://github.com/igolabs/LocalChat-for-Dirt-Town/issues) and say how it went.
-
 ## What you need
 
 - Dirt Town on Steam, on Windows.
@@ -19,7 +17,7 @@ It is a mod for the [Dirt Town Mod Loader](https://github.com/veilednet/DirtTown
 ## Install
 
 1. Install the mod loader if you don't have it. Its `version.dll` goes in the Dirt Town folder, next to `dirttown.exe`. To find that folder, right-click Dirt Town in Steam and choose **Manage > Browse local files**.
-2. Download [chat_window-1.0.1.zip](https://github.com/igolabs/LocalChat-for-Dirt-Town/raw/main/download/chat_window-1.0.1.zip).
+2. Download [chat_window-1.0.2.zip](https://github.com/igolabs/LocalChat-for-Dirt-Town/raw/main/download/chat_window-1.0.2.zip).
 3. Close the game, then unzip into the Dirt Town folder. You should end up with this:
 
    ```
@@ -83,12 +81,14 @@ The chat works while you are on a site, not on the main menu.
 | F8 still opens the chat | You had 1.0.0, and your settings are kept. Set `chat key = F4` in `mod_configs\chat_window.ini`. |
 | Windows or a virus scanner blocks the DLL | The DLL isn't signed. You can read the source here and [build it yourself](#build). |
 
+The log also says how many players you are linked with and how many of them are in the chat.
+
 When you report a problem, attach `mods\modloader.log` from both PCs. It is rewritten each time the game starts, so copy it first. Remove anything private.
 
 ## How it works
 
 - **Messages** go through Steam's networking messages service, straight between players' games. There is no other server.
-- **Who gets them:** only players your game is already connected to. The mod learns who they are by watching three Steam functions the game calls (connect, accept and close), through the game's import table in memory. It passes those calls on unchanged.
+- **Who gets them:** only players your game is already connected to. The mod learns who they are by watching four Steam functions the game calls (connect, accept, receive and close), through the game's import table in memory. It passes those calls on unchanged.
 - **Incoming text** is limited in length and rate, and control characters are removed.
 - **The keyboard** goes to the chat only while you type. If the game stops drawing the site, the keyboard returns to the game by itself.
 - It doesn't change the game's files or code, and it uses no addresses tied to one game build.

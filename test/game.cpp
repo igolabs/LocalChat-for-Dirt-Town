@@ -6,6 +6,7 @@
 #include <cstdlib>
 #define CHECK(x) do{ if(!(x)){printf("FAIL line %d: %s\n",__LINE__,#x);fflush(stdout);TerminateProcess(GetCurrentProcess(),1);} else printf("ok   %s\n",#x);}while(0)
 extern "C"{ __declspec(dllimport) uint32_t SteamAPI_ISteamNetworkingSockets_ConnectP2P(void*,const void*,int,int,const void*); __declspec(dllimport) int SteamAPI_ISteamNetworkingSockets_AcceptConnection(void*,uint32_t); __declspec(dllimport) bool SteamAPI_ISteamNetworkingSockets_CloseConnection(void*,uint32_t,int,const char*,bool);
+__declspec(dllimport) int SteamAPI_ISteamNetworkingSockets_ReceiveMessagesOnConnection(void*,uint32_t,void**,int); __declspec(dllimport) void MockBreak(uint64_t);
 __declspec(dllimport) void MockIn(uint64_t,const void*,int); __declspec(dllimport) int MockOut(uint64_t*,char*,int*);}
 static std::string gameKeys; static HWND W; static int chars;
 static LRESULT CALLBACK P(HWND h,UINT m,WPARAM w,LPARAM l){ if(m==WM_KEYDOWN)gameKeys+=(char)w; if(m==WM_KEYUP)gameKeys+="^",gameKeys+=(char)w; if(m==WM_CHAR)chars++; return DefWindowProcW(h,m,w,l);}
@@ -27,15 +28,18 @@ static void Frame(int n=1,const char*file=nullptr){ for(int i=0;i<n;i++){MSG m;w
 static void Down(int vk,bool rep=false){SendMessageW(W,WM_KEYDOWN,vk,rep?1<<30:1);} static void Up(int vk){SendMessageW(W,WM_KEYUP,vk,0xC0000001);}
 static void Type(const char*s){for(;*s;s++){int vk=toupper(*s);Down(vk);SendMessageW(W,WM_CHAR,*s,1);Up(vk);Frame();}}
 template<class T>T Get(HMODULE h,const char*n){return(T)(void*)GetProcAddress(h,n);}
-int main(){ setvbuf(stdout,0,_IONBF,0);
+int main(int argc,char**argv){ const std::string mode=argc>1?argv[1]:""; setvbuf(stdout,0,_IONBF,0);
   WNDCLASSW wc{};wc.lpfnWndProc=P;wc.lpszClassName=L"SDL_app";wc.hInstance=GetModuleHandleW(0);RegisterClassW(&wc);W=CreateWindowW(L"SDL_app",L"t",WS_OVERLAPPEDWINDOW|WS_VISIBLE,0,0,640,480,0,0,wc.hInstance,0);
   wchar_t p[MAX_PATH];GetModuleFileNameW(0,p,MAX_PATH);*(wcsrchr(p,'\\')+1)=0;std::wstring d=p;HMODULE v=LoadLibraryW((d+L"version.dll").c_str());CHECK(v&&GetProcAddress(v,"ModLoaderApi"));
   ImGui::CreateContext();auto&io=ImGui::GetIO();io.IniFilename=0;io.BackendFlags|=ImGuiBackendFlags_RendererHasTextures;ImGui::GetMainViewport()->PlatformHandleRaw=W;
   ImFont*r=io.Fonts->AddFontFromFileTTF("r.ttf",16),*b=io.Fonts->AddFontFromFileTTF("b.ttf",16); CHECK(r&&b);
   auto*im=Get<MLImGui*>(v,"g_im");im->context=ImGui::GetCurrentContext();ImGuiMemAllocFunc af;ImGuiMemFreeFunc ff;ImGui::GetAllocatorFunctions(&af,&ff,&im->user);im->alloc=af;im->free=ff;im->font_bold=im->font_black=im->font_mono_bold=b;im->font_regular=im->font_mono=r;im->scale=1;
   auto*press=Get<int*>(v,"g_press"),*mouse=Get<int*>(v,"g_mouse");auto*toast=Get<char*>(v,"g_toast");frame=Get<FrameFn*>(v,"g_frame");
+  if(mode=="late") SteamAPI_ISteamNetworkingSockets_AcceptConnection(0,888); // joined before the mod was in
   HMODULE mod=LoadLibraryW((d+L"chat_window.dll").c_str());CHECK(mod);CHECK(*frame);
   for(int i=0;i<2;i++){bot[i].Me(i?888:777,i?"Rosa":"Sam",5);bot[i].send=[i](uint64_t to,const std::string&s,bool){if(to==1)MockIn(i?888:777,s.data(),(int)s.size());};bot[i].Links({1},T0);}
+  if(mode=="late"){ void*m[4]; Frame(2);SteamAPI_ISteamNetworkingSockets_ReceiveMessagesOnConnection(0,888,m,4);Frame(4);CHECK(bot[1].InChat()==1);puts("late start: passed");TerminateProcess(GetCurrentProcess(),0);}
+  if(mode=="broken"){ MockBreak(888);SteamAPI_ISteamNetworkingSockets_AcceptConnection(0,888);Frame(4);Sleep(4300);Frame(4);CHECK(bot[1].InChat()==1);puts("slow first load: passed");TerminateProcess(GetCurrentProcess(),0);}
   Frame(3); Down('W');Up('W');CHECK(gameKeys=="W^W");gameKeys="";
   *press=1;Frame(3);CHECK(*mouse==1);Type("alone");Down(VK_RETURN);Up(VK_RETURN);Frame(3,"alone.ppm");CHECK(*mouse==1);
   for(int i=0;i<12;i++){Down(VK_BACK);Up(VK_BACK);Frame();} CHECK(gameKeys=="");

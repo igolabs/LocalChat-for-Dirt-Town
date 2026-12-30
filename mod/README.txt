@@ -1,4 +1,4 @@
-Chat Window 1.0.1 for Dirt Town
+Chat Window 1.0.2 for Dirt Town
 A small text chat for the players in a hosted game.
 
 Needs the Dirt Town Mod Loader 4.0 or newer (version.dll in the game folder).
@@ -29,6 +29,6 @@ Uninstall: delete the mods\chat_window folder.
 
 How it works
   It uses Steam's own messages between the players your game is already
-  linked with, so there is no server. To see who that is, it watches three
+  linked with, so there is no server. To see who that is, it watches four
   Steam functions the game calls. It writes no game code or files.
   Source and help: https://github.com/igolabs/LocalChat-for-Dirt-Town
